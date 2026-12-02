@@ -63,8 +63,8 @@ public class Integracao {
     private String webhookToken;
 
     /**
-     * char(1): 'S' ativo, 'N' inativo, 'D' em desenvolvimento (ver SituacaoIntegracao). Só 'S' é uma integração
-     * ativa — os DTOs de contexto expõem isso como boolean, e os de tela expõem também o código.
+     * char(1): 'S' ativo, 'N' inativo, 'D' em desenvolvimento, 'B' beta (ver SituacaoIntegracao). Só 'S' é uma
+     * integração ativa — os DTOs de contexto expõem isso como boolean, e os de tela expõem também o código.
      */
     @Column(name = "INT_ATIVO_", length = 1, nullable = false)
     private String ativo;
@@ -108,6 +108,12 @@ public class Integracao {
 
     public boolean isAtivo() {
         return situacao() == SituacaoIntegracao.ATIVO;
+    }
+
+    /** Ativa ou beta: as duas situações em que a integração roda e responde ao n8n. */
+    public boolean executa() {
+        SituacaoIntegracao situacao = situacao();
+        return situacao == SituacaoIntegracao.ATIVO || situacao == SituacaoIntegracao.BETA;
     }
 
     /** Um valor desconhecido no banco conta como inativo: na dúvida a integração não roda. */

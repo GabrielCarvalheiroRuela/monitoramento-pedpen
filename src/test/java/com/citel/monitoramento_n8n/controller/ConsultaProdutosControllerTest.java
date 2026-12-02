@@ -205,19 +205,19 @@ class ConsultaProdutosControllerTest {
     }
 
     @Test
-    void usuarioComumSemFiltroVeSo2E4() throws Exception {
+    void usuarioComumSemFiltroVeSo0E2E4() throws Exception {
         mvc.perform(get("/produtos").with(user(interno("USR"))))
                 .andExpect(status().isOk());
 
         verify(service).retornarProdutos(0, null, null, null, null, null, null, null, null, null, null,
-                List.of(2, 4), 1, 50, "desc");
+                List.of(0, 2, 4), 1, 50, "desc");
     }
 
     @Test
     void usuarioComumPedindoResponsabilidadeDoTimeLevaForbidden() throws Exception {
         mvc.perform(get("/produtos").param("responsabilidade", "1").with(user(interno("USR"))))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/produtos").param("responsabilidade", "2,0").with(user(interno("USR"))))
+        mvc.perform(get("/produtos").param("responsabilidade", "2,3").with(user(interno("USR"))))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(service);
@@ -244,11 +244,11 @@ class ConsultaProdutosControllerTest {
     }
 
     @Test
-    void filtrosDoUsuarioComumSoVeem2E4() throws Exception {
+    void filtrosDoUsuarioComumSoVeem0E2E4() throws Exception {
         mvc.perform(get("/produtos/filtros").with(user(interno("USR"))))
                 .andExpect(status().isOk());
 
-        verify(service).retornarFiltros(0, null, null, List.of(2, 4));
+        verify(service).retornarFiltros(0, null, null, List.of(0, 2, 4));
     }
 
     @Test

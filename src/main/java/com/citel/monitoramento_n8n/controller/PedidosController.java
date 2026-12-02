@@ -78,7 +78,7 @@ public class PedidosController {
                     `responsabilidade` filtra pelo tipo do erro (0 a 4; pedido sem tipo vale 0); omitido,
                     traz todas. Não é o `status`, que é a situação na fila.
 
-                    O perfil USR só enxerga as responsabilidades 2 e 4: sem o parâmetro, vêm só essas, e pedir
+                    O perfil USR só enxerga as responsabilidades 0, 2 e 4: sem o parâmetro, vêm só essas, e pedir
                     outra é recusado com 403. DEV, ADM e o n8n enxergam todas.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lista de pedidos encontrada",
@@ -138,7 +138,7 @@ public class PedidosController {
                     4 plataforma externa; é outra coisa que o `status` (situação na fila). Cada pedido
                     traz o campo `responsabilidade`. Valor fora de 0 a 4 é recusado com 422.
 
-                    O perfil USR só enxerga as responsabilidades 2 e 4: sem o parâmetro, vêm só essas, e pedir
+                    O perfil USR só enxerga as responsabilidades 0, 2 e 4: sem o parâmetro, vêm só essas, e pedir
                     outra é recusado com 403. DEV, ADM e o n8n enxergam todas.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lista de pedidos encontrada",

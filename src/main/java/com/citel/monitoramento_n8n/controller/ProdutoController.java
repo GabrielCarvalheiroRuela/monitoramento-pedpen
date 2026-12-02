@@ -110,13 +110,13 @@ public class ProdutoController {
 
                     `responsabilidade` (0 a 4; repetido ou separado por vírgula; omitido, todas) traz só as
                     opções de quem tem produto com erro dessas responsabilidades, como no GET /produtos. O
-                    perfil USR só enxerga 2 e 4: sem o parâmetro vêm só essas, e pedir outra é recusado com 403.""")
+                    perfil USR só enxerga 0, 2 e 4: sem o parâmetro vêm só essas, e pedir outra é recusado com 403.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Clientes e plataformas com produto no status",
                     content = { @Content(mediaType = "application/json",
                             schema = @Schema(implementation = FiltrosProdutosDTO.class)) }),
             @ApiResponse(responseCode = "400", description = "status em formato inválido"),
-            @ApiResponse(responseCode = "403", description = "Perfil USR pediu uma responsabilidade diferente de 2 e 4"),
+            @ApiResponse(responseCode = "403", description = "Perfil USR pediu uma responsabilidade diferente de 0, 2 e 4"),
             @ApiResponse(responseCode = "422", description = "status diferente de 0 e 1 ou responsabilidade fora de 0 a 4"),
             @ApiResponse(responseCode = "500", description = "Erro interno no servidor")
     })
@@ -165,7 +165,7 @@ public class ProdutoController {
                     ou `?responsabilidade=1,0`); omitido, traz todas. Cada produto da resposta traz o campo
                     `responsabilidade`. Valor fora de 0 a 4 é recusado com 422.
 
-                    O perfil USR só enxerga as responsabilidades 2 e 4: sem o parâmetro, vêm só essas, e pedir
+                    O perfil USR só enxerga as responsabilidades 0, 2 e 4: sem o parâmetro, vêm só essas, e pedir
                     outra é recusado com 403. DEV, ADM e o n8n enxergam todas.
 
                     A resposta é paginada: `pagina` começa em 1 (padrão 1) e `tamanho` aceita 50, 100
@@ -183,7 +183,7 @@ public class ProdutoController {
                     content = { @Content(mediaType = "application/json",
                             schema = @Schema(implementation = PaginaDTO.class)) }),
             @ApiResponse(responseCode = "400", description = "status, tentativas, pagina, tamanho ou datas em formato inválido"),
-            @ApiResponse(responseCode = "403", description = "Perfil USR pediu uma responsabilidade diferente de 2 e 4"),
+            @ApiResponse(responseCode = "403", description = "Perfil USR pediu uma responsabilidade diferente de 0, 2 e 4"),
             @ApiResponse(responseCode = "422", description = "status diferente de 0 e 1, faixa de tentativas ou de datas impossível, pagina menor que 1, tamanho diferente de 50, 100, 1000 e 0 ou ordem diferente de asc e desc"),
             @ApiResponse(responseCode = "500", description = "Erro interno no servidor")
     })

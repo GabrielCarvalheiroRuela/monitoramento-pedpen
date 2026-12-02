@@ -6,6 +6,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TokenServicePerfilTest {
@@ -46,6 +52,39 @@ class TokenServicePerfilTest {
         assertThat(perfilDoToken("ADMIN")).isEqualTo("USR");
         assertThat(perfilDoToken("ADMN")).isEqualTo("USR");
         assertThat(perfilDoToken(null)).isEqualTo("USR");
+    }
+
+    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+
+    @Test
+    void sessaoDoPortalExpiraNaProximaSextaAs22h() {
+        // 2026-12-02 é quarta-feira.
+        Instant esperado = ZonedDateTime.of(2026, 12, 4, 22, 0, 0, 0, FUSO).toInstant();
+
+        assertThat(TokenService.expiracaoDaSessaoDoPortal(ZonedDateTime.of(2026, 12, 2, 9, 0, 0, 0, FUSO)))
+                .isEqualTo(esperado);
+        assertThat(TokenService.expiracaoDaSessaoDoPortal(ZonedDateTime.of(2026, 12, 4, 21, 59, 0, 0, FUSO)))
+                .isEqualTo(esperado);
+    }
+
+    @Test
+    void loginNaSextaDepoisDas22hVaiAteASextaSeguinte() {
+        Instant esperado = ZonedDateTime.of(2026, 12, 11, 22, 0, 0, 0, FUSO).toInstant();
+
+        assertThat(TokenService.expiracaoDaSessaoDoPortal(ZonedDateTime.of(2026, 12, 4, 22, 0, 0, 0, FUSO)))
+                .isEqualTo(esperado);
+        assertThat(TokenService.expiracaoDaSessaoDoPortal(ZonedDateTime.of(2026, 12, 5, 8, 0, 0, 0, FUSO)))
+                .isEqualTo(esperado);
+    }
+
+    @Test
+    void oTokenDoUsuarioInternoExpiraEmUmaSextaAs22h() {
+        Instant expiraEm = JWT.decode(service.gerarTokenUsuario(usuario("USR"))).getExpiresAtAsInstant();
+        ZonedDateTime local = expiraEm.atZone(FUSO);
+
+        assertThat(local.getDayOfWeek()).isEqualTo(DayOfWeek.FRIDAY);
+        assertThat(local.toLocalTime()).isEqualTo(LocalTime.of(22, 0));
+        assertThat(expiraEm).isAfter(Instant.now());
     }
 
     @Test

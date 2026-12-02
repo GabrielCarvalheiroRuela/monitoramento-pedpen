@@ -134,7 +134,7 @@ public class IntegracaoService {
             throw new UnauthorizedException("Token de webhook inválido");
         }
 
-        if (!integracao.isAtivo()) {
+        if (!integracao.executa()) {
             log.warn("Contexto solicitado para integração inativa - slug: {}", slug);
             throw new NotFoundException(
                     "Integração não encontrada para o slug '" + slug + "' na plataforma " + plataforma);
@@ -149,15 +149,15 @@ public class IntegracaoService {
      * O default sem segredo é de propósito.
      */
     @Transactional(readOnly = true)
-    public List<IntegracaoResumoDTO> listarResumo(String plataforma, String ativo, String slug) {
-        return buscar(plataforma, ativo, slug).stream()
+    public List<IntegracaoResumoDTO> listarResumo(String plataforma, List<String> situacoes, String slug) {
+        return buscar(plataforma, situacoes, slug).stream()
                 .map(IntegracaoResumoDTO::de)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<IntegracaoContextoDTO> listarComCredenciais(String plataforma, String ativo, String slug) {
-        List<Integracao> integracoes = buscar(plataforma, ativo, slug);
+    public List<IntegracaoContextoDTO> listarComCredenciais(String plataforma, List<String> situacoes, String slug) {
+        List<Integracao> integracoes = buscar(plataforma, situacoes, slug);
         log.info("Contexto completo (com credenciais) solicitado para {} integração(ões) - plataforma: {}",
                 integracoes.size(), plataforma);
         return integracoes.stream()
@@ -278,10 +278,10 @@ public class IntegracaoService {
     }
 
     /**
-     * Ativa, inativa ou coloca em desenvolvimento. O USR só alterna entre ATIVO e INATIVO: pedir EM_DESENVOLVIMENTO, ou
-     * mexer numa integração que já está nela, é do DEV e do ADM (o USR leva 403).
+     * Ativa, inativa, coloca em desenvolvimento ou em beta. O USR só alterna entre ATIVO e INATIVO: pedir
+     * EM_DESENVOLVIMENTO ou BETA, ou mexer numa integração que já está numa delas, é do DEV e do ADM (o USR leva 403).
      *
-     * O LOGINT guarda os rótulos (ATIVO, INATIVO, EM DESENVOLVIMENTO), não as siglas. Pedir a situação em que a
+     * O LOGINT guarda os rótulos (ATIVO, INATIVO, EM DESENVOLVIMENTO, BETA), não as siglas. Pedir a situação em que a
      * integração já está não grava nada.
      */
     @Transactional
@@ -290,14 +290,13 @@ public class IntegracaoService {
         Integracao integracao = buscarOuFalhar(codigoIntegracao, codigoCliente);
         SituacaoIntegracao anterior = integracao.situacao();
 
-        boolean envolveDesenvolvimento = nova == SituacaoIntegracao.EM_DESENVOLVIMENTO
-                || anterior == SituacaoIntegracao.EM_DESENVOLVIMENTO;
-        if (envolveDesenvolvimento && !usuario.isDevOuAdmin()) {
-            log.warn("Perfil sem permissão sobre integração em desenvolvimento - código: {}, lojista: {}, de: {}, para: {}, por: {}",
-                    codigoIntegracao, codigoCliente, anterior.rotulo(), nova.rotulo(), nomeDe(usuario));
-            throw new ForbiddenException(nova == SituacaoIntegracao.EM_DESENVOLVIMENTO
-                    ? "Só os perfis DEV e ADM podem colocar uma integração em desenvolvimento."
-                    : "Só os perfis DEV e ADM podem alterar uma integração em desenvolvimento.");
+        if ((nova.restrita() || anterior.restrita()) && !usuario.isDevOuAdmin()) {
+            log.warn("Perfil sem permissão sobre integração em {} - código: {}, lojista: {}, de: {}, para: {}, por: {}",
+                    (nova.restrita() ? nova : anterior).rotulo(), codigoIntegracao, codigoCliente,
+                    anterior.rotulo(), nova.rotulo(), nomeDe(usuario));
+            throw new ForbiddenException(nova.restrita()
+                    ? "Só os perfis DEV e ADM podem colocar uma integração em " + nova.rotulo().toLowerCase() + "."
+                    : "Só os perfis DEV e ADM podem alterar uma integração em " + anterior.rotulo().toLowerCase() + ".");
         }
 
         if (anterior == nova) {
@@ -344,11 +343,17 @@ public class IntegracaoService {
                         + codigoIntegracao + " para o lojista " + codigoCliente));
     }
 
-    private List<Integracao> buscar(String plataforma, String ativo, String slug) {
+    private List<Integracao> buscar(String plataforma, List<String> situacoes, String slug) {
         String plataformaFiltro = StringUtils.hasText(plataforma) ? normalizar(plataforma) : null;
-        String ativoFiltro = StringUtils.hasText(ativo) ? ativo.toUpperCase() : null;
         String slugFiltro = StringUtils.hasText(slug) ? normalizar(slug) : null;
-        return repository.buscarPorFiltro(plataformaFiltro, ativoFiltro, slugFiltro);
+        List<String> codigos = situacoes == null ? List.of() : situacoes.stream()
+                .filter(StringUtils::hasText)
+                .map(s -> s.trim().toUpperCase())
+                .distinct()
+                .toList();
+        // Sem situação pedida não filtra. Valor que não é S, N, D ou B continua devolvendo lista vazia (como antes).
+        return repository.buscarPorFiltro(plataformaFiltro, !codigos.isEmpty(),
+                codigos.isEmpty() ? List.of("") : codigos, slugFiltro);
     }
 
     private void validarPlataforma(String plataforma) {
