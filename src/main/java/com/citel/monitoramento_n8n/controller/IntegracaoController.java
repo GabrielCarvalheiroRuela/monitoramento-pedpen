@@ -72,7 +72,7 @@ public class IntegracaoController {
             description = """
                     Devolve a configuração com os segredos, incluindo a chave privada RSA. Exige o \
                     header x-ct-token com o webhookToken da integração, além do JWT. Integração \
-                    inativa responde 404.""")
+                    que não está ativa nem em beta responde 404.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Contexto do tenant",
                     content = {@Content(mediaType = "application/json",
@@ -106,13 +106,17 @@ public class IntegracaoController {
     @GetMapping
     public ResponseEntity<List<?>> listarIntegracoes(
             @RequestParam(required = false) String plataforma,
-            @Parameter(description = "Situação: 'S' (ativo), 'N' (inativo) ou 'D' (em desenvolvimento)") @RequestParam(required = false) String ativo,
+            @Parameter(description = "Situações, separadas por vírgula ou repetindo o parâmetro: 'S' (ativo), 'N' (inativo), 'D' (em desenvolvimento) e 'B' (beta). Ex.: status=S,B")
+            @RequestParam(required = false) List<String> status,
+            @Parameter(description = "Nome antigo de 'status', mantido por compatibilidade", deprecated = true)
+            @RequestParam(required = false) List<String> ativo,
             @Parameter(description = "Inclui a chave privada e os tokens na resposta") @RequestParam(required = false, defaultValue = "false") boolean incluirCredenciais,
             @Parameter(description = "Slug da integração (busca exata)") @RequestParam(required = false) String slug) {
 
+        List<String> situacoes = status != null ? status : ativo;
         return ResponseEntity.ok(incluirCredenciais
-                ? service.listarComCredenciais(plataforma, ativo, slug)
-                : service.listarResumo(plataforma, ativo, slug));
+                ? service.listarComCredenciais(plataforma, situacoes, slug)
+                : service.listarResumo(plataforma, situacoes, slug));
     }
 
     @Operation(summary = "Dados de uma integração para a tela de edição (somente ADM)",
@@ -187,19 +191,19 @@ public class IntegracaoController {
         return ResponseEntity.ok(service.alterarWebservice(codigoIntegracao, codigoCliente, dados.urlWebservice(), usuario));
     }
 
-    @Operation(summary = "Ativa, inativa ou coloca uma integração em desenvolvimento (qualquer usuário interno)",
+    @Operation(summary = "Ativa, inativa, coloca em desenvolvimento ou em beta uma integração (qualquer usuário interno)",
             description = """
-                    Grava o CADINT.INT_ATIVO_: S (ATIVO), N (INATIVO) ou D (EM DESENVOLVIMENTO). Perfil USR \
-                    só alterna entre S e N: pedir D, ou mexer numa integração que já está em D, dá 403. DEV e \
-                    ADM definem as três. Só a integração ATIVA responde ao n8n. A mudança vira uma linha no \
-                    LOGINT com os rótulos (ATIVO, INATIVO, EM DESENVOLVIMENTO), não as siglas; pedir a situação \
+                    Grava o CADINT.INT_ATIVO_: S (ATIVO), N (INATIVO), D (EM DESENVOLVIMENTO) ou B (BETA). Perfil USR \
+                    só alterna entre S e N: pedir D ou B, ou mexer numa integração que já está em D ou B, dá 403. DEV e \
+                    ADM definem as quatro. Só a integração ATIVA ou BETA responde ao n8n. A mudança vira uma linha no \
+                    LOGINT com os rótulos (ATIVO, INATIVO, EM DESENVOLVIMENTO, BETA), não as siglas; pedir a situação \
                     em que ela já está não grava nada. O lojista (token do n8n) recebe 403.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Integração com a situação atual",
                     content = {@Content(mediaType = "application/json",
                             schema = @Schema(implementation = IntegracaoResumoDTO.class))}),
-            @ApiResponse(responseCode = "400", description = "situacao ausente ou diferente de S, N e D"),
-            @ApiResponse(responseCode = "403", description = "Não é usuário interno, ou o perfil USR pediu D / tentou alterar uma integração em D"),
+            @ApiResponse(responseCode = "400", description = "situacao ausente ou diferente de S, N, D e B"),
+            @ApiResponse(responseCode = "403", description = "Não é usuário interno, ou o perfil USR pediu D ou B / tentou alterar uma integração em D ou B"),
             @ApiResponse(responseCode = "404", description = "Par código de integração + lojista inexistente"),
             @ApiResponse(responseCode = "500", description = "Erro interno no servidor")
     })

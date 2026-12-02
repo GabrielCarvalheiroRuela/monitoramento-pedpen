@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * Quem pode ver erros de qual responsabilidade (STAERR). O usuário comum (perfil USR) só vê o que é
- * dele para agir: 2 (culpa do cliente) e 4 (culpa da plataforma externa). Os erros 0 (a classificar),
+ * dele para agir: 0 (a classificar), 2 (culpa do cliente) e 4 (culpa da plataforma externa). Os erros
  * 1 (culpa nossa) e 3 (instabilidade) são do time, e ficam com DEV e ADM.
  *
  * O n8n (token de lojista, sem {@link Usuario} no principal) lê a fila para processar e por isso não
@@ -16,8 +16,8 @@ import java.util.List;
  */
 public final class ResponsabilidadeErro {
 
-    /** Responsabilidades que o perfil USR enxerga: 2 cliente e 4 plataforma externa. */
-    public static final List<Integer> DO_USUARIO = List.of(2, 4);
+    /** Responsabilidades que o perfil USR enxerga: 0 a classificar, 2 cliente e 4 plataforma externa. */
+    public static final List<Integer> DO_USUARIO = List.of(0, 2, 4);
 
     /** Responsabilidades válidas (STAERR): 0 não informado, 1 nossa, 2 cliente, 3 instabilidade, 4 plataforma. */
     public static final List<Integer> TODAS = List.of(0, 1, 2, 3, 4);
@@ -39,7 +39,7 @@ public final class ResponsabilidadeErro {
 
     /**
      * A lista de responsabilidades que a consulta deve usar. DEV, ADM e lojista (usuario nulo) recebem o
-     * que pediram. O USR sem pedido recebe 2 e 4; pedindo qualquer outra, leva 403, em vez de uma lista
+     * que pediram. O USR sem pedido recebe 0, 2 e 4; pedindo qualquer outra, leva 403, em vez de uma lista
      * vazia que o service leria como "todas".
      */
     public static List<Integer> permitidas(Usuario usuario, List<Integer> pedidas) {
@@ -50,7 +50,7 @@ public final class ResponsabilidadeErro {
             return DO_USUARIO;
         }
         if (!DO_USUARIO.containsAll(pedidas)) {
-            throw new ForbiddenException("Seu perfil só consulta erros de responsabilidade 2 (cliente) e 4 (plataforma externa)");
+            throw new ForbiddenException("Seu perfil só consulta erros de responsabilidade 0 (a classificar), 2 (cliente) e 4 (plataforma externa)");
         }
         return pedidas;
     }

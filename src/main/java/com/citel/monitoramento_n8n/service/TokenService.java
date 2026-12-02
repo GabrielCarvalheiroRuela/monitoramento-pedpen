@@ -10,9 +10,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
 
 @Service
 @Slf4j
@@ -24,8 +29,28 @@ public class TokenService {
     @Value("${api.security.token.issuer}")
     private String issuer;
 
+    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+
+    /** Dia e hora em que a sessão do portal cai para todo mundo: toda sexta-feira às 22h. */
+    private static final DayOfWeek DIA_DE_EXPIRAR_SESSAO = DayOfWeek.FRIDAY;
+    private static final LocalTime HORA_DE_EXPIRAR_SESSAO = LocalTime.of(22, 0);
+
+    /** Token do lojista (n8n): 2 horas, renovado a cada autenticação. */
     private Instant dataExpiracao() {
         return LocalDateTime.now().plusHours(2).toInstant(ZoneOffset.of("-03:00"));
+    }
+
+    /**
+     * Token do usuário interno (portal): vale até a próxima sexta-feira às 22h (horário de Brasília), quando todas as
+     * sessões caem de uma vez. Se o login acontece na própria sexta depois das 22h, vale até a sexta seguinte.
+     */
+    static Instant expiracaoDaSessaoDoPortal(ZonedDateTime agora) {
+        ZonedDateTime limite = agora.with(TemporalAdjusters.nextOrSame(DIA_DE_EXPIRAR_SESSAO))
+                .with(HORA_DE_EXPIRAR_SESSAO);
+        if (!limite.isAfter(agora)) {
+            limite = limite.plusWeeks(1);
+        }
+        return limite.toInstant();
     }
 
     /** Claim que diz em qual tabela o SecurityFilter deve resolver o principal. */
@@ -79,7 +104,7 @@ public class TokenService {
                     .withClaim("id", usuario.getId())
                     .withClaim(CLAIM_TIPO, TIPO_USUARIO)
                     .withClaim(CLAIM_PERFIL, usuario.perfilEfetivo())
-                    .withExpiresAt(dataExpiracao())
+                    .withExpiresAt(expiracaoDaSessaoDoPortal(ZonedDateTime.now(FUSO)))
                     .sign(algoritmo);
 
         } catch (JWTCreationException e) {

@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 
 import static com.citel.monitoramento_n8n.model.SituacaoIntegracao.ATIVO;
+import static com.citel.monitoramento_n8n.model.SituacaoIntegracao.BETA;
 import static com.citel.monitoramento_n8n.model.SituacaoIntegracao.EM_DESENVOLVIMENTO;
 import static com.citel.monitoramento_n8n.model.SituacaoIntegracao.INATIVO;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -158,6 +159,87 @@ class IntegracaoServiceSituacaoTest {
         integracao.setAtivo("D");
         service.alterarSituacao("0000004", 401L, INATIVO, com("ADM"));
         assertThat(integracao.getAtivo()).isEqualTo("N");
+    }
+
+    // ---- beta ----
+
+    @Test
+    void usuarioComumNaoColocaEmBeta() {
+        assertThatThrownBy(() -> service.alterarSituacao("0000004", 401L, BETA, com("USR")))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("beta");
+
+        assertThat(integracao.getAtivo()).isEqualTo("S");
+        verify(repository, never()).save(any());
+        verifyNoInteractions(logRepository);
+    }
+
+    @Test
+    void usuarioComumNaoMexeEmIntegracaoQueJaEstaEmBeta() {
+        integracao.setAtivo("B");
+
+        assertThatThrownBy(() -> service.alterarSituacao("0000004", 401L, INATIVO, com("USR")))
+                .isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.alterarSituacao("0000004", 401L, ATIVO, com("USR")))
+                .isInstanceOf(ForbiddenException.class);
+
+        assertThat(integracao.getAtivo()).isEqualTo("B");
+        verifyNoInteractions(logRepository);
+    }
+
+    @Test
+    void devEAdminColocamETiramDeBeta() {
+        service.alterarSituacao("0000004", 401L, BETA, com("DEV"));
+        assertThat(integracao.getAtivo()).isEqualTo("B");
+
+        service.alterarSituacao("0000004", 401L, ATIVO, com("ADM"));
+        assertThat(integracao.getAtivo()).isEqualTo("S");
+
+        service.alterarSituacao("0000004", 401L, BETA, com("ADM"));
+        assertThat(integracao.getAtivo()).isEqualTo("B");
+
+        service.alterarSituacao("0000004", 401L, INATIVO, com("DEV"));
+        assertThat(integracao.getAtivo()).isEqualTo("N");
+    }
+
+    @Test
+    void betaRodaMasNaoContaComoAtiva() {
+        integracao.setAtivo("B");
+
+        assertThat(integracao.situacao()).isEqualTo(BETA);
+        assertThat(integracao.executa()).isTrue();
+        assertThat(integracao.isAtivo()).isFalse();
+
+        integracao.setAtivo("D");
+        assertThat(integracao.executa()).isFalse();
+        integracao.setAtivo("S");
+        assertThat(integracao.executa()).isTrue();
+    }
+
+    @Test
+    void oLogDeBetaGuardaORotulo() {
+        service.alterarSituacao("0000004", 401L, BETA, com("DEV"));
+
+        LogIntegracao linha = logGravado();
+        assertThat(linha.getValorAnterior()).isEqualTo("ATIVO");
+        assertThat(linha.getValorAtual()).isEqualTo("BETA");
+    }
+
+    // ---- filtro por mais de uma situação ----
+
+    @Test
+    void listaFiltraPorVariasSituacoesAparadasEEmMaiuscula() {
+        service.listarResumo("tray", java.util.List.of("s", " B ", "S"), null);
+
+        verify(repository).buscarPorFiltro("tray", true, java.util.List.of("S", "B"), null);
+    }
+
+    @Test
+    void listaSemSituacaoNaoFiltra() {
+        service.listarResumo(null, null, null);
+        service.listarResumo(null, java.util.List.of(), null);
+
+        verify(repository, org.mockito.Mockito.times(2)).buscarPorFiltro(null, false, java.util.List.of(""), null);
     }
 
     // ---- o que vai para o log ----

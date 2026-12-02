@@ -35,7 +35,7 @@ public class ContagemErrosController {
                     4 culpa da plataforma externa). Serve para a tela mostrar o total de cada visão sem baixar as listas.
 
                     Por padrão conta os produtos ainda não resolvidos (`statusProduto=0`) e os pedidos com erro
-                    (`statusPedido=2`). O perfil USR só recebe as responsabilidades 2 e 4; DEV, ADM e o n8n recebem
+                    (`statusPedido=2`). O perfil USR só recebe as responsabilidades 0, 2 e 4; DEV, ADM e o n8n recebem
                     as cinco. Responsabilidade sem erro vem com 0.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Contagem por responsabilidade",

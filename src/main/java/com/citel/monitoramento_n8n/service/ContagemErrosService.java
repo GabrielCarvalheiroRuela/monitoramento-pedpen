@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Conta os erros de produto e de pedido por responsabilidade, para a tela mostrar o total de cada visão sem baixar
- * as listas. O perfil USR só recebe as responsabilidades 2 e 4; DEV, ADM e o n8n recebem as cinco.
+ * as listas. O perfil USR só recebe as responsabilidades 0, 2 e 4; DEV, ADM e o n8n recebem as cinco.
  */
 @Service
 public class ContagemErrosService {

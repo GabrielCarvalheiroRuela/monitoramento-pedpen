@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Contagem de erros por responsabilidade: as cinco para DEV, ADM e n8n; só 2 e 4 para o USR; zero onde não há erro. */
+/** Contagem de erros por responsabilidade: as cinco para DEV, ADM e n8n; só 0, 2 e 4 para o USR; zero onde não há erro. */
 @ExtendWith(MockitoExtension.class)
 class ContagemErrosServiceTest {
 
@@ -68,13 +68,13 @@ class ContagemErrosServiceTest {
     }
 
     @Test
-    void usuarioComumSoRecebe2E4() {
+    void usuarioComumSoRecebe0E2E4() {
         prepararContagens();
 
         ContagemErrosDTO contagem = service.contar(interno("USR"), 0, 2);
 
-        assertThat(contagem.produtos()).containsOnlyKeys(2, 4).containsEntry(2, 2L).containsEntry(4, 0L);
-        assertThat(contagem.pedidos()).containsOnlyKeys(2, 4).containsEntry(2, 0L);
+        assertThat(contagem.produtos()).containsOnlyKeys(0, 2, 4).containsEntry(2, 2L).containsEntry(4, 0L);
+        assertThat(contagem.pedidos()).containsOnlyKeys(0, 2, 4).containsEntry(2, 0L);
     }
 
     @Test

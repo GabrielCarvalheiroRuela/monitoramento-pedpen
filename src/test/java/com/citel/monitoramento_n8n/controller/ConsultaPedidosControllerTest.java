@@ -105,20 +105,20 @@ class ConsultaPedidosControllerTest {
     }
 
     @Test
-    void usuarioComumSemFiltroVeSo2E4NosDoisEndpoints() throws Exception {
+    void usuarioComumSemFiltroVeSo0E2E4NosDoisEndpoints() throws Exception {
         mvc.perform(get("/pedidos").param("status", "2").with(user(interno("USR"))))
                 .andExpect(status().isOk());
         mvc.perform(get("/pendentes").param("status", "2").with(user(interno("USR"))))
                 .andExpect(status().isOk());
 
-        verify(service, times(2)).retornarPedidos(List.of(2), null, null, null, null, List.of(2, 4));
+        verify(service, times(2)).retornarPedidos(List.of(2), null, null, null, null, List.of(0, 2, 4));
     }
 
     @Test
     void usuarioComumPedindoResponsabilidadeDoTimeLevaForbidden() throws Exception {
         mvc.perform(get("/pedidos").param("responsabilidade", "1").with(user(interno("USR"))))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/pendentes").param("responsabilidade", "0").with(user(interno("USR"))))
+        mvc.perform(get("/pendentes").param("responsabilidade", "3").with(user(interno("USR"))))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(service);

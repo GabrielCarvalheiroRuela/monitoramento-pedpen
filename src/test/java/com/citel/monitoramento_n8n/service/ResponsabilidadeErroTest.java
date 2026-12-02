@@ -9,7 +9,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Quem enxerga qual responsabilidade: USR só 2 e 4; DEV, ADM e o n8n (principal nulo) veem tudo. */
+/** Quem enxerga qual responsabilidade: USR só 0, 2 e 4; DEV, ADM e o n8n (principal nulo) veem tudo. */
 class ResponsabilidadeErroTest {
 
     private static Usuario interno(String perfil) {
@@ -31,15 +31,15 @@ class ResponsabilidadeErroTest {
     }
 
     @Test
-    void usuarioComumSemPedidoRecebe2E4() {
-        assertThat(ResponsabilidadeErro.permitidas(interno("USR"), null)).containsExactly(2, 4);
-        assertThat(ResponsabilidadeErro.permitidas(interno("USR"), List.of())).containsExactly(2, 4);
+    void usuarioComumSemPedidoRecebe0E2E4() {
+        assertThat(ResponsabilidadeErro.permitidas(interno("USR"), null)).containsExactly(0, 2, 4);
+        assertThat(ResponsabilidadeErro.permitidas(interno("USR"), List.of())).containsExactly(0, 2, 4);
     }
 
     @Test
-    void usuarioComumPodePedirSoO2OuO4() {
+    void usuarioComumPodePedirSoO0O2OuO4() {
         assertThat(ResponsabilidadeErro.permitidas(interno("USR"), List.of(4))).containsExactly(4);
-        assertThat(ResponsabilidadeErro.permitidas(interno("USR"), List.of(2, 4))).containsExactly(2, 4);
+        assertThat(ResponsabilidadeErro.permitidas(interno("USR"), List.of(0, 2, 4))).containsExactly(0, 2, 4);
     }
 
     @Test
