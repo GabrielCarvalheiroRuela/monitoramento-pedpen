@@ -6,9 +6,12 @@ services:
     container_name: monitoramento-integracoes
     restart: unless-stopped
     environment:
-      - DATABASE_URL=${DATABASE_URL}
-      - DATABASE_USER=${DATABASE_USER}
-      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      # `:?` faz o deploy falhar com mensagem clara se a variável faltar no stack do Portainer,
+      # em vez de subir a API com segredo/senha vazios.
+      - DATABASE_URL=${DATABASE_URL:?defina DATABASE_URL nas env vars do stack}
+      - DATABASE_USER=${DATABASE_USER:?defina DATABASE_USER nas env vars do stack}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:?defina DATABASE_PASSWORD nas env vars do stack}
+      - JWT_SECRET=${JWT_SECRET:?defina JWT_SECRET nas env vars do stack}
       # Precisa ser o MESMO client ID do front: é o audience do ID Token do Google.
       # Sem ele o POST /Autenticar/google responde 422 e ninguém entra na tela de onboarding.
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
